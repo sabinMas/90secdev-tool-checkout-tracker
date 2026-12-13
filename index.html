@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1115">
+<title>Tool Checkout Tracker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --surface-2: #21252e;
+    --border: #2b303b;
+    --text: #e6e9ef;
+    --muted: #8b93a3;
+    --accent: #4f9dff;
+    --accent-dark: #2e6fd1;
+    --green: #35c76a;
+    --red: #ff5c5c;
+    --amber: #f5b945;
+    --shadow: 0 4px 16px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 0 0 48px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(15,17,21,0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 16px 14px;
+  }
+  header h1 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.01em; }
+  header .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  main { max-width: 680px; margin: 0 auto; padding: 16px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+
+  label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+  input, select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input::placeholder { color: #5c6475; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .field { margin-bottom: 12px; }
+
+  button {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: filter 0.15s, background 0.15s;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-sm { padding: 7px 12px; font-size: 0.82rem; }
+  .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--border); }
+  .btn-green { background: var(--green); color: #06230f; }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid transparent; }
+  .btn-danger:hover { border-color: var(--red); }
+
+  .filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .tool {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .tool.overdue { border-color: var(--red); }
+  .tool-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .tool-main { flex: 1; min-width: 0; }
+  .tool-name { font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tool-meta { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+  .tool-meta.overdue-text { color: var(--red); font-weight: 600; }
+
+  .badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .badge.available { background: rgba(53,199,106,0.15); color: var(--green); }
+  .badge.out { background: rgba(245,185,69,0.15); color: var(--amber); }
+  .badge.overdue { background: rgba(255,92,92,0.18); color: var(--red); }
+
+  .tool-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .checkout-form, .history {
+    border-top: 1px solid var(--border);
+    padding: 14px 16px;
+    background: var(--surface-2);
+  }
+  .history h3 { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+  .hist-item { font-size: 0.84rem; padding: 7px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item .who { color: var(--text); }
+  .hist-item .when { color: var(--muted); white-space: nowrap; font-size: 0.78rem; }
+  .hist-empty { font-size: 0.84rem; color: var(--muted); }
+
+  .link { background: none; border: none; color: var(--accent); font-size: 0.8rem; cursor: pointer; padding: 0; }
+  .empty-state { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 0.9rem; }
+  .count { color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧰 Tool Checkout Tracker</h1>
+  <div class="sub" id="summary">No tools yet</div>
+</header>
+<main>
+  <div class="card">
+    <h2>Add a tool</h2>
+    <form id="addForm">
+      <div class="row">
+        <input id="toolName" type="text" placeholder="Tool name (e.g. Impact Drill)" required aria-label="Tool name">
+        <button class="btn-primary" type="submit" style="flex:0 0 auto; width:auto;">Add</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="field" style="position:relative">
+    <input id="search" type="search" placeholder="Search by tool or person…" aria-label="Search tools or people" autocomplete="off">
+    <button id="clearSearch" class="link" style="display:none; position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:1.1rem; color:var(--muted)" aria-label="Clear search">✕</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <div class="chip active" data-filter="all">All</div>
+    <div class="chip" data-filter="available">In</div>
+    <div class="chip" data-filter="out">Out</div>
+    <div class="chip" data-filter="overdue">Overdue</div>
+  </div>
+
+  <div id="list"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "toolCheckoutTracker.v1";
+  var state = { tools: [] };
+  var filter = "all";
+  var query = "";
+  var openCheckout = {}; // toolId -> bool
+  var openHistory = {};   // toolId -> bool
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) state = JSON.parse(raw);
+      if (!state.tools) state.tools = [];
+    } catch (e) { state = { tools: [] }; }
+  }
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // date helpers (compare by local calendar day)
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function parseDay(s) {
+    var p = s.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function isOverdue(tool) {
+    if (!tool.checkout || !tool.checkout.due) return false;
+    return parseDay(tool.checkout.due) < parseDay(todayStr());
+  }
+  function daysDiff(due) {
+    var ms = parseDay(due) - parseDay(todayStr());
+    return Math.round(ms / 86400000);
+  }
+  function fmtDate(s) {
+    try {
+      return parseDay(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    } catch (e) { return s; }
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+      " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  }
+
+  function addTool(name) {
+    state.tools.unshift({ id: uid(), name: name, checkout: null, history: [] });
+    save();
+  }
+  function findTool(id) {
+    for (var i = 0; i < state.tools.length; i++) if (state.tools[i].id === id) return state.tools[i];
+    return null;
+  }
+  function checkOut(id, person, due) {
+    var t = findTool(id);
+    if (!t) return;
+    t.checkout = { person: person, due: due, since: Date.now() };
+    t.history.unshift({ type: "out", person: person, due: due, at: Date.now() });
+    save();
+  }
+  function checkIn(id) {
+    var t = findTool(id);
+    if (!t || !t.checkout) return;
+    t.history.unshift({ type: "in", person: t.checkout.person, at: Date.now() });
+    t.checkout = null;
+    save();
+  }
+  function deleteTool(id) {
+    state.tools = state.tools.filter(function (t) { return t.id !== id; });
+    save();
+  }
+
+  function matchesFilter(t) {
+    if (filter === "available" && t.checkout) return false;
+    if (filter === "out" && !t.checkout) return false;
+    if (filter === "overdue" && !isOverdue(t)) return false;
+    return true;
+  }
+  function matchesQuery(t) {
+    if (!query) return true;
+    if (t.name.toLowerCase().indexOf(query) !== -1) return true;
+    if (t.checkout && t.checkout.person.toLowerCase().indexOf(query) !== -1) return true;
+    return false;
+  }
+
+  function render() {
+    var total = state.tools.length;
+    var out = 0, overdue = 0;
+    state.tools.forEach(function (t) {
+      if (t.checkout) out++;
+      if (isOverdue(t)) overdue++;
+    });
+    var summary = document.getElementById("summary");
+    if (total === 0) {
+      summary.textContent = "No tools yet";
+    } else {
+      summary.innerHTML = total + " tool" + (total !== 1 ? "s" : "") +
+        " · " + out + " out" +
+        (overdue ? ' · <span style="color:var(--red);font-weight:600">' + overdue + " overdue</span>" : "");
+    }
+
+    var list = document.getElementById("list");
+    var shown = state.tools.filter(function (t) { return matchesFilter(t) && matchesQuery(t); });
+
+    if (total === 0) {
+      list.innerHTML = '<div class="empty-state">Add your first tool above to get started.</div>';
+      return;
+    }
+    if (shown.length === 0) {
+      list.innerHTML = '<div class="empty-state">' +
+        (query ? "No tools match “" + esc(query) + "”." : "No tools match this filter.") + "</div>";
+      return;
+    }
+
+    list.innerHTML = shown.map(renderTool).join("");
+  }
+
+  function renderTool(t) {
+    var over = isOverdue(t);
+    var badge, meta;
+    if (!t.checkout) {
+      badge = '<span class="badge available">Available</span>';
+      meta = '<div class="tool-meta">Ready to check out</div>';
+    } else {
+      var dd = daysDiff(t.checkout.due);
+      if (over) {
+        badge = '<span class="badge overdue">Overdue</span>';
+        meta = '<div class="tool-meta overdue-text">' + esc(t.checkout.person) +
+          " · due " + fmtDate(t.checkout.due) + " (" + Math.abs(dd) + " day" + (Math.abs(dd) !== 1 ? "s" : "") + " late)</div>";
+      } else {
+        badge = '<span class="badge out">Checked out</span>';
+        var dueTxt = dd === 0 ? "due today" : ("due " + fmtDate(t.checkout.due));
+        meta = '<div class="tool-meta">' + esc(t.checkout.person) + " · " + dueTxt + "</div>";
+      }
+    }
+
+    var actions;
+    if (!t.checkout) {
+      actions = '<button class="btn-ghost btn-sm" data-act="toggle-checkout" data-id="' + t.id + '">Check out</button>';
+    } else {
+      actions = '<button class="btn-green btn-sm" data-act="checkin" data-id="' + t.id + '">Check in</button>';
+    }
+
+    var html = '<div class="tool' + (over ? " overdue" : "") + '">';
+    html += '<div class="tool-head">';
+    html += '<div class="tool-main">';
+    html += '<div class="tool-name">' + esc(t.name) + " " + badge + "</div>";
+    html += meta;
+    html += '<button class="link" data-act="toggle-history" data-id="' + t.id + '" style="margin-top:4px">' +
+      (openHistory[t.id] ? "Hide history" : "History (" + t.history.length + ")") + "</button>";
+    html += "</div>";
+    html += '<div class="tool-actions">' + actions +
+      '<button class="btn-danger btn-sm" data-act="delete" data-id="' + t.id + '" title="Delete tool">✕</button></div>';
+    html += "</div>";
+
+    if (!t.checkout && openCheckout[t.id]) {
+      html += '<div class="checkout-form">';
+      html += '<div class="field"><label>Checked out to</label>' +
+        '<input type="text" data-field="person" data-id="' + t.id + '" placeholder="Person name"></div>';
+      html += '<div class="field"><label>Due back</label>' +
+        '<input type="date" data-field="due" data-id="' + t.id + '" value="' + defaultDue() + '"></div>';
+      html += '<button class="btn-primary btn-sm" data-act="confirm-checkout" data-id="' + t.id + '">Confirm checkout</button>';
+      html += "</div>";
+    }
+
+    if (openHistory[t.id]) {
+      html += '<div class="history"><h3>History</h3>';
+      if (t.history.length === 0) {
+        html += '<div class="hist-empty">No activity yet.</div>';
+      } else {
+        html += t.history.map(function (h) {
+          var txt = h.type === "out"
+            ? "Checked out to <span class=\"who\">" + esc(h.person) + "</span> · due " + fmtDate(h.due)
+            : "Returned by <span class=\"who\">" + esc(h.person) + "</span>";
+          return '<div class="hist-item"><span>' + txt + '</span><span class="when">' + fmtTime(h.at) + "</span></div>";
+        }).join("");
+      }
+      html += "</div>";
+    }
+
+    html += "</div>";
+    return html;
+  }
+
+  function defaultDue() {
+    var d = new Date();
+    d.setDate(d.getDate() + 7);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  // Events
+  document.getElementById("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var inp = document.getElementById("toolName");
+    var name = inp.value.trim();
+    if (!name) return;
+    addTool(name);
+    inp.value = "";
+    inp.focus();
+    render();
+  });
+
+  var searchEl = document.getElementById("search");
+  var clearEl = document.getElementById("clearSearch");
+  searchEl.addEventListener("input", function () {
+    query = this.value.trim().toLowerCase();
+    clearEl.style.display = this.value ? "block" : "none";
+    render();
+  });
+  clearEl.addEventListener("click", function () {
+    searchEl.value = "";
+    query = "";
+    this.style.display = "none";
+    searchEl.focus();
+    render();
+  });
+
+  document.getElementById("filters").addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    filter = chip.getAttribute("data-filter");
+    [].forEach.call(this.querySelectorAll(".chip"), function (c) {
+      c.classList.toggle("active", c === chip);
+    });
+    render();
+  });
+
+  document.getElementById("list").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    var id = btn.getAttribute("data-id");
+    var act = btn.getAttribute("data-act");
+
+    if (act === "toggle-checkout") {
+      openCheckout[id] = !openCheckout[id];
+      render();
+      if (openCheckout[id]) {
+        var p = document.querySelector('[data-field="person"][data-id="' + id + '"]');
+        if (p) p.focus();
+      }
+    } else if (act === "confirm-checkout") {
+      var person = (document.querySelector('[data-field="person"][data-id="' + id + '"]') || {}).value || "";
+      var due = (document.querySelector('[data-field="due"][data-id="' + id + '"]') || {}).value || "";
+      person = person.trim();
+      if (!person) { alert("Enter who's taking the tool."); return; }
+      if (!due) { alert("Pick a due-back date."); return; }
+      checkOut(id, person, due);
+      openCheckout[id] = false;
+      render();
+    } else if (act === "checkin") {
+      checkIn(id);
+      render();
+    } else if (act === "toggle-history") {
+      openHistory[id] = !openHistory[id];
+      render();
+    } else if (act === "delete") {
+      var t = findTool(id);
+      if (t && confirm('Delete "' + t.name + '" and its history?')) {
+        deleteTool(id);
+        render();
+      }
+    }
+  });
+
+  // Enter key confirms checkout from the person/due fields
+  document.getElementById("list").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var f = e.target.closest("[data-field]");
+    if (!f) return;
+    e.preventDefault();
+    var id = f.getAttribute("data-id");
+    var btn = document.querySelector('[data-act="confirm-checkout"][data-id="' + id + '"]');
+    if (btn) btn.click();
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
